@@ -1,0 +1,62 @@
+name: update-prices-and-publish
+
+on:
+  schedule:
+    - cron: '0 23 * * *'   # 06:00 Thailand time, every day
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Daily: last 6 months. Sundays and manual runs: everything, to pick up corrections to old months.
+      # A failed fetch does not stop the site from being published with the data already stored.
+      - name: Fetch prices from TPSO
+        id: fetch
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $full = '${{ github.event_name }}' -eq 'workflow_dispatch' -or (Get-Date).DayOfWeek -eq 'Saturday'
+          if ($full) { ./scripts/fetch-prices.ps1 } else { ./scripts/fetch-prices.ps1 -RecentMonths 6 }
+
+      - name: Save data
+        if: steps.fetch.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "update prices" && git push)
+
+      - name: Prepare site
+        run: |
+          mkdir site
+          cp -r index.html assets data site/
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Report fetch failure
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "Price fetch failed; the site was published with the previously stored data."
+          exit 1
