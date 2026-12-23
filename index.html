@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ราคาวัสดุก่อสร้าง · เทศบาลตำบลเซกา จังหวัดบึงกาฬ</title>
+<link rel="icon" href="assets/logo.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <img src="assets/logo.png" alt="" width="88" height="88">
+  <div>
+    <h1>เทศบาลตำบลเซกา <span>จังหวัดบึงกาฬ</span></h1>
+    <p>ระบบสืบราคาวัสดุก่อสร้างเพื่อคำนวณราคากลาง · ข้อมูลจากสำนักงานนโยบายและยุทธศาสตร์การค้า (สนค.)</p>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. เลือกเดือนราคาและข้อมูลงาน</h2>
+    <div class="form">
+      <label>ปี พ.ศ.<select id="year"></select></label>
+      <label>เดือน<select id="month"></select></label>
+      <label>ประเภทงาน
+        <select id="workType">
+          <option value="building">งานอาคาร</option>
+          <option value="road">งานทาง สะพาน ท่อเหลี่ยม</option>
+          <option value="irrigation">งานชลประทาน</option>
+        </select>
+      </label>
+      <label>หน้างานห่างศาลากลางจังหวัด (กม.)<input id="distance" type="number" min="0" step="0.1" placeholder="กรอกระยะจริง"></label>
+      <label>วงเงินงบประมาณทั้งโครงการ (บาท)<input id="budget" type="number" min="0" step="1" placeholder="ใช้ตรวจเกณฑ์ร้อยละ 10"></label>
+      <label class="wide">ชื่อโครงการ<input id="project" type="text" maxlength="200"></label>
+      <label class="wide">สถานที่ก่อสร้าง<input id="site" type="text" maxlength="200" placeholder="หมู่ที่ / ตำบล / อำเภอ"></label>
+    </div>
+    <label id="opt934Box" class="notice warn" hidden>
+      <input type="checkbox" id="opt934">
+      <span>หน้างานห่างเกิน 80 กม. — ใช้ทางเลือกตามข้อ 9.3.4: เทียบบึงกาฬและจังหวัดติดกันพร้อมกัน เลือกราคารวมค่าขนส่งต่ำสุด และทำบันทึก (ไม่บังคับ)</span>
+    </label>
+    <p id="status" class="status" aria-live="polite"></p>
+    <p id="noNatural" class="notice warn" hidden>เดือนที่เลือก จังหวัดทั้ง 4 ไม่ได้เผยแพร่ราคาหิน ดิน ทราย และลูกรัง ให้สืบราคาจากแหล่ง แล้วกรอกผ่านปุ่ม "เพิ่มวัสดุที่ไม่มีในรายการ"</p>
+  </section>
+
+  <section class="card">
+    <h2>2. ค้นหาและเลือกวัสดุ</h2>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="ค้นหาชื่อวัสดุ เช่น ปูน เหล็ก 9 มม." aria-label="ค้นหาวัสดุ">
+      <select id="category" aria-label="หมวดวัสดุ"></select>
+      <select id="filter" aria-label="กรองตามที่มีราคา">
+        <option value="all">ทุกรายการ</option>
+        <option value="own">บึงกาฬมีราคา</option>
+        <option value="other">บึงกาฬไม่มีราคา</option>
+      </select>
+      <span id="count" class="muted"></span>
+    </div>
+    <div class="scroll">
+      <table id="prices">
+        <thead><tr>
+          <th></th><th class="name">รายการวัสดุ</th><th>หน่วย</th>
+          <th class="num home">บึงกาฬ</th><th class="num">หนองคาย</th><th class="num">สกลนคร</th><th class="num">นครพนม</th>
+          <th>ใช้ราคาจาก</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted">ราคาเงินสด ไม่รวมภาษีมูลค่าเพิ่ม และไม่รวมค่าขนส่ง หน่วยเป็นบาท</p>
+  </section>
+
+  <section class="card">
+    <h2>3. ใบสืบและกำหนดราคา</h2>
+    <p class="muted">กรอกปริมาณ และค่าขนส่งต่อหน่วยจากแหล่งถึงหน้างานในรายการที่ระบบขอ เพื่อให้เลือกแหล่งราคาได้</p>
+    <div id="picked"></div>
+    <div class="actions">
+      <button id="addManual" type="button">+ เพิ่มวัสดุที่ไม่มีในรายการ</button>
+      <button id="print" type="button" class="primary">พิมพ์บันทึกสืบราคา (A4)</button>
+      <button id="csv" type="button">ส่งออกไฟล์ Excel (CSV)</button>
+      <button id="clear" type="button">ล้างใบสืบราคา</button>
+    </div>
+  </section>
+
+  <section class="card rules">
+    <h2>หลักเกณฑ์ที่ระบบใช้</h2>
+    <p>แนวทางและวิธีปฏิบัติเกี่ยวกับหลักเกณฑ์การคำนวณราคากลางงานก่อสร้าง แนบท้ายประกาศลงวันที่ 19 พฤษภาคม 2569 (มีผล 9 มิถุนายน 2569) ข้อ 9 — สรุปความ ไม่ใช่ตัวบท</p>
+    <ol>
+      <li><b>ข้อ 9.3.1</b> ใช้ราคาพาณิชย์จังหวัดที่สถานที่ก่อสร้างตั้งอยู่ (บึงกาฬ) ถ้ามีหลายราคาใช้ราคาต่ำสุด</li>
+      <li><b>ข้อ 9.3.2</b> บึงกาฬไม่มี ใช้จังหวัดที่มีเขตติดกัน โดยเลือกราคารวมค่าขนส่งถึงหน้างานต่ำสุด</li>
+      <li><b>ข้อ 9.3.3</b> ไม่มีทั้งสองกรณี ให้สืบราคาเองและทำบันทึก</li>
+      <li><b>ข้อ 9.3.4</b> หน้างานห่างศาลากลางจังหวัดเกิน 80 กม. สามารถสืบในบึงกาฬหรือจังหวัดติดกันได้โดยไม่ต้องไล่ตามลำดับข้างต้น</li>
+      <li><b>ข้อ 9.5</b> วัสดุมูลค่าตั้งแต่ร้อยละ 10 ของวงเงินงบประมาณ วัสดุเฉพาะ วัสดุหลายแหล่ง หรือวัสดุธรรมชาติ สามารถสืบจากแหล่งผลิตหรือแหล่งอื่นได้ พร้อมบันทึกเหตุผลและความจำเป็น</li>
+      <li><b>หลักพิจารณาตามปริมาณ</b> (แนวปฏิบัติของระบบนี้ ไม่ใช่ตัวบท) จำนวนน้อย ผู้รับจ้างซื้อจากร้านค้าในจังหวัด ใช้ราคาพาณิชย์ · จำนวนมาก ซื้อจากแหล่งผลิต โรงงาน หรือตัวแทนจำหน่ายรายใหญ่ (ยี่ปั๊ว) ต้องสืบราคา · ระบบตั้งต้นเป็นจำนวนมากให้วัสดุธรรมชาติและรายการที่ถึงร้อยละ 10 ของงบ ผู้ใช้เปลี่ยนได้ตามข้อเท็จจริง</li>
+    </ol>
+    <p>หลักเกณฑ์เฉพาะของแต่ละประเภทงานอาจกำหนดเป็นอย่างอื่น (เช่น หิน ทราย ปูนซีเมนต์ ในตารางงานคอนกรีตของงานชลประทาน) คณะกรรมการกำหนดราคากลางเป็นผู้ตัดสิน</p>
+    <p>ตรวจประกาศแก้ไขหรือยกเลิกราคาก่อนใช้ทุกครั้ง:
+      <a href="https://index.tpso.go.th/construction-material-prices/prices-building-materials/38" target="_blank" rel="noopener">บึงกาฬ</a> ·
+      <a href="https://index.tpso.go.th/construction-material-prices/prices-building-materials/43" target="_blank" rel="noopener">หนองคาย</a> ·
+      <a href="https://index.tpso.go.th/construction-material-prices/prices-building-materials/47" target="_blank" rel="noopener">สกลนคร</a> ·
+      <a href="https://index.tpso.go.th/construction-material-prices/prices-building-materials/48" target="_blank" rel="noopener">นครพนม</a></p>
+  </section>
+</main>
+
+<div id="report"></div>
+<footer>จัดทำเพื่อเป็นเครื่องมือช่วยเจ้าหน้าที่ ผลลัพธ์ต้องตรวจสอบกับเอกสารต้นฉบับก่อนใช้จริง</footer>
+
+<script src="data/index.js"></script>
+<script src="assets/rules.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
